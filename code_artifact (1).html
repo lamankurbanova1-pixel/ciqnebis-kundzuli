@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>წიგნების ჯადოსნური კუნძული - საბავშვო კითხვის პლატფორმა</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Georgian -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js ხმოვანი ეფექტებისთვის -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background: linear-gradient(135deg, #FFFBEB 0%, #EFF6FF 50%, #F5F3FF 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* ბავშვური, რბილი ჩრდილები და ღილაკები */
+        .kid-card {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.08);
+        }
+        .kid-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 rgba(0, 0, 0, 0.1);
+        }
+        .kid-btn {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+        }
+        .kid-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        /* ინტერაქტიული უცნობი სიტყვა ტექსტში */
+        .magic-word {
+            background-color: #FEF08A;
+            border-bottom: 3px dashed #EAB308;
+            padding: 1px 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            color: #854D0E;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .magic-word:hover {
+            background-color: #FDE047;
+            transform: scale(1.06);
+        }
+
+        /* ანიმაციები */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* სახატავი დაფა */
+        #drawing-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24 md:pb-8">
+
+    <!-- ზედა ნავიგაცია / სტატუს პანელი -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-4 border-amber-200 px-4 py-3 shadow-sm">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- ლოგო -->
+            <div onclick="switchTab('library')" class="flex items-center gap-3 cursor-pointer group">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-white text-2xl shadow-md group-hover:rotate-6 transition-transform">
+                    🏝️
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-indigo-900 leading-tight">წიგნების კუნძული</h1>
+                    <p class="text-xs text-slate-500 font-semibold">წაიკითხე, ითამაშე და აღმოაჩინე!</p>
+                </div>
+            </div>
+
+            <!-- პროგრესი და ვარსკვლავები -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- ვარსკვლავების მთვლელი -->
+                <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl">
+                    <span class="text-xl animate-pulse">⭐</span>
+                    <div>
+                        <span id="star-count" class="font-extrabold text-amber-800 text-base sm:text-lg">0</span>
+                        <span class="text-xs text-amber-700 font-bold hidden sm:inline">ვარსკვლავი</span>
+                    </div>
+                </div>
+
+                <!-- წაკითხული წიგნების პროგრესი -->
+                <div class="flex items-center gap-2 bg-emerald-100 border-2 border-emerald-300 px-3 py-1.5 rounded-2xl">
+                    <span class="text-xl">📚</span>
+                    <div>
+                        <span id="completed-count" class="font-extrabold text-emerald-800 text-base sm:text-lg">0/4</span>
+                        <span class="text-xs text-emerald-700 font-bold hidden sm:inline">წაკითხული</span>
+                    </div>
+                </div>
+
+                <!-- ჯილდოების ღილაკი -->
+                <button onclick="openRewardsModal()" class="kid-btn bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded-2xl font-bold text-sm flex items-center gap-1.5">
+                    <span>🏆</span>
+                    <span class="hidden sm:inline">ჯილდოები</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- მთავარი მენიუს ჩანართები (დესკტოპი) -->
+        <nav class="max-w-6xl mx-auto mt-3 hidden md:flex items-center justify-center gap-3">
+            <button onclick="switchTab('library')" id="nav-library" class="nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-indigo-600 text-white shadow-md">
+                <span>📚</span> I. ჩემი ბიბლიოთეკა
+            </button>
+            <button onclick="switchTab('reader')" id="nav-reader" class="nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-white text-slate-700 hover:bg-indigo-50 border-2 border-slate-200">
+                <span>📖</span> II. წაკითხვა და სიტყვები
+            </button>
+            <button onclick="switchTab('games')" id="nav-games" class="nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-white text-slate-700 hover:bg-indigo-50 border-2 border-slate-200">
+                <span>🎮</span> III. ვითამაშოთ და ვისწავლოთ
+            </button>
+            <button onclick="switchTab('creative')" id="nav-creative" class="nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-white text-slate-700 hover:bg-indigo-50 border-2 border-slate-200">
+                <span>🎨</span> IV. შემოქმედებითი კუთხე
+            </button>
+            <button onclick="switchTab('share')" id="nav-share" class="nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-white text-slate-700 hover:bg-indigo-50 border-2 border-slate-200">
+                <span>💌</span> V. გაუზიარე მეგობარს
+            </button>
+        </nav>
+    </header>
+
+    <!-- მთავარი კონტეინერი -->
+    <main class="max-w-6xl mx-auto px-4 pt-6">
+
+        <!-- ===================================================================== -->
+        <!-- სექცია I: ჩემი ბიბლიოთეკა -->
+        <!-- ===================================================================== -->
+        <section id="section-library" class="space-y-6">
+            <!-- მისასალმებელი ბანერი -->
+            <div class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold mb-2">🌟 კეთილი იყოს შენი მობრძანება!</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">აირჩიე შენთვის საინტერესო ამბავი!</h2>
+                    <p class="text-indigo-100 text-sm sm:text-base font-medium">
+                        აქ გელოდება სასაცილო ცხოველები, სწრაფი მანქანები, ჯადოსნური თავგადასავლები და Roblox-ის სტილის გამოწვევები!
+                    </p>
+                </div>
+                <div class="hidden sm:flex absolute right-8 bottom-4 text-7xl animate-float">
+                    🦊🚗🚀
+                </div>
+            </div>
+
+            <!-- თემების ფილტრი -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-600 mr-1">აირჩიე თემა:</span>
+                <button onclick="filterStories('all')" class="filter-btn active px-4 py-2 rounded-2xl font-bold text-sm bg-indigo-600 text-white shadow">ყველა 🌈</button>
+                <button onclick="filterStories('animals')" class="filter-btn px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:bg-amber-50">ცხოველები 🐶</button>
+                <button onclick="filterStories('cars')" class="filter-btn px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:bg-blue-50">მანქანები 🏎️</button>
+                <button onclick="filterStories('adventure')" class="filter-btn px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:bg-purple-50">თავგადასავალი 🧱</button>
+                <button onclick="filterStories('fairytale')" class="filter-btn px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:bg-pink-50">ზღაპარი ✨</button>
+            </div>
+
+            <!-- წიგნების ბადე -->
+            <div id="stories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
+                <!-- გენერირდება JS-ით -->
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- სექცია II: კითხვა და სიტყვების ჯადოსნური სამყარო -->
+        <!-- ===================================================================== -->
+        <section id="section-reader" class="hidden space-y-6">
+            <!-- ზედა პანელი: უკან დაბრუნება და ხმამაღლა წაკითხვა -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border-4 border-indigo-100 shadow-md flex flex-wrap items-center justify-between gap-4">
+                <button onclick="switchTab('library')" class="kid-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2">
+                    ⬅️ ბიბლიოთეკაში დაბრუნება
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- ტექსტის ზომის შეცვლა -->
+                    <button onclick="changeFontSize(-2)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold w-10 h-10 rounded-xl text-sm" title="შრიფტის დაპატარავება">ა-</button>
+                    <button onclick="changeFontSize(2)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold w-10 h-10 rounded-xl text-lg" title="შრიფტის გადიდება">ა+</button>
+
+                    <!-- ხმამაღლა წაკითხვის ღილაკი -->
+                    <button id="read-aloud-btn" onclick="toggleReadAloud()" class="kid-btn bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2">
+                        <span id="read-aloud-icon">🔊</span>
+                        <span id="read-aloud-text">ხმამაღლა წაკითხვა</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- მინიშნება ჯადოსნურ სიტყვებზე -->
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 flex items-center gap-3 text-amber-900">
+                <span class="text-2xl">💡</span>
+                <p class="text-sm font-bold">
+                    დააჭირე ტექსტში <span class="magic-word">ყვითლად მონიშნულ</span> სიტყვებს, რომ გაიგო მათი მნიშვნელობა, ნახო სურათი და მოუსმინო!
+                </p>
+            </div>
+
+            <!-- წიგნის კონტენტი -->
+            <div class="bg-white rounded-3xl p-6 sm:p-10 border-4 border-amber-200 shadow-lg">
+                <div class="flex flex-col md:flex-row items-center gap-6 mb-8 pb-6 border-b-2 border-slate-100">
+                    <div id="reader-illustration" class="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl flex items-center justify-center text-7xl sm:text-8xl shadow-inner shrink-0">
+                        <!-- SVG / Emoji ილუსტრაცია -->
+                    </div>
+                    <div class="text-center md:text-left">
+                        <span id="reader-category" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2"></span>
+                        <h2 id="reader-title" class="text-2xl sm:text-4xl font-extrabold text-slate-900 mb-2"></h2>
+                        <p id="reader-subtitle" class="text-slate-500 font-semibold text-sm sm:text-base"></p>
+                    </div>
+                </div>
+
+                <!-- აბზაცები -->
+                <div id="reader-paragraphs" class="space-y-6 text-lg sm:text-xl leading-relaxed text-slate-800 font-medium">
+                    <!-- გენერირდება JS-ით -->
+                </div>
+
+                <!-- კითხვის დასრულების შემდეგ გადასვლა თამაშებზე -->
+                <div class="mt-10 pt-6 border-t-2 border-dashed border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 bg-indigo-50 p-5 rounded-2xl">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">🎉</span>
+                        <div>
+                            <h4 class="font-extrabold text-indigo-950">დაასრულე კითხვა?</h4>
+                            <p class="text-xs sm:text-sm text-indigo-700 font-semibold">ახლა შეასრულე სახალისო დავალებები და მოიპოვე ვარსკვლავები!</p>
+                        </div>
+                    </div>
+                    <button onclick="finishReadingAndPlay()" class="kid-btn bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3.5 rounded-2xl font-extrabold text-base w-full sm:w-auto text-center">
+                        🎮 ვითამაშოთ და ვისწავლოთ!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- სექცია III: ვითამაშოთ და ვისწავლოთ (ინტერაქტიული დავალებები) -->
+        <!-- ===================================================================== -->
+        <section id="section-games" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 border-4 border-emerald-200 shadow-md">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span class="text-xs font-extrabold text-emerald-600 uppercase">ამბის გააზრება</span>
+                        <h2 id="games-story-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900">სახალისო გამოწვევები</h2>
+                    </div>
+                    <!-- დავალებების ნავიგაცია (1-დან 5-მდე) -->
+                    <div id="activity-steps" class="flex items-center gap-2">
+                        <!-- გენერირდება JS-ით -->
+                    </div>
+                </div>
+
+                <!-- აქტიური დავალების კონტეინერი -->
+                <div id="activity-container" class="bg-slate-50 rounded-2xl p-5 sm:p-8 border-2 border-slate-200 min-h-[320px]">
+                    <!-- გენერირდება JS-ით -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- სექცია IV: ჩემი შემოქმედებითი კუთხე (ხატვა და ამბის გაგრძელება) -->
+        <!-- ===================================================================== -->
+        <section id="section-creative" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- სახატავი დაფა (2 სვეტი) -->
+                <div class="lg:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border-4 border-pink-200 shadow-md space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-pink-600">🎨 დახატე შენი საყვარელი გმირი!</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 font-semibold">აირჩიე ფერი, ფუნჯის ზომა ან შტამპი და შექმენი ნახატი.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="clearCanvas()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-2 rounded-xl font-bold text-xs sm:text-sm">🗑️ გასუფთავება</button>
+                            <button onclick="saveDrawingReward()" class="kid-btn bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-xl font-bold text-xs sm:text-sm">⭐ შენახვა</button>
+                        </div>
+                    </div>
+
+                    <!-- ფერებისა და ინსტრუმენტების პანელი -->
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-3 rounded-2xl">
+                        <!-- ფერები -->
+                        <button onclick="setBrushColor('#EF4444')" class="w-8 h-8 rounded-full bg-red-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#F97316')" class="w-8 h-8 rounded-full bg-orange-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#EAB308')" class="w-8 h-8 rounded-full bg-yellow-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#22C55E')" class="w-8 h-8 rounded-full bg-green-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#3B82F6')" class="w-8 h-8 rounded-full bg-blue-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#A855F7')" class="w-8 h-8 rounded-full bg-purple-500 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#1E293B')" class="w-8 h-8 rounded-full bg-slate-800 border-2 border-white shadow hover:scale-110 transition"></button>
+                        <button onclick="setBrushColor('#FFFFFF')" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 text-xs font-bold border border-slate-300">🧽 საშლელი</button>
+
+                        <div class="h-6 w-0.5 bg-slate-300 mx-1"></div>
+
+                        <!-- ფუნჯის ზომა -->
+                        <button onclick="setBrushSize(4)" class="px-2.5 py-1 rounded-xl bg-white text-xs font-bold border">წვრილი</button>
+                        <button onclick="setBrushSize(10)" class="px-2.5 py-1 rounded-xl bg-white text-xs font-bold border">საშუალო</button>
+                        <button onclick="setBrushSize(20)" class="px-2.5 py-1 rounded-xl bg-white text-xs font-bold border">მსხვილი</button>
+
+                        <div class="h-6 w-0.5 bg-slate-300 mx-1"></div>
+
+                        <!-- სტიკერები / შტამპები -->
+                        <button onclick="stampEmoji('🦊')" class="text-xl hover:scale-125 transition" title="მელია">🦊</button>
+                        <button onclick="stampEmoji('🏎️')" class="text-xl hover:scale-125 transition" title="მანქანა">🏎️</button>
+                        <button onclick="stampEmoji('⭐')" class="text-xl hover:scale-125 transition" title="ვარსკვლავი">⭐</button>
+                        <button onclick="stampEmoji('🌈')" class="text-xl hover:scale-125 transition" title="ცისარტყელა">🌈</button>
+                    </div>
+
+                    <!-- Canvas კონტეინერი -->
+                    <div id="canvas-wrapper" class="w-full h-72 sm:h-96 border-4 border-dashed border-pink-300 rounded-2xl overflow-hidden relative bg-white">
+                        <canvas id="drawing-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- ამბის გაგრძელების მოფიქრება (1 სვეტი) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border-4 border-amber-200 shadow-md flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <h3 class="text-xl font-extrabold text-amber-700">✍️ მოიფიქრე ამბის გაგრძელება!</h3>
+                        <p class="text-sm text-slate-600 font-medium">
+                            როგორ გინდა გაგრძელდეს <strong id="creative-story-name" class="text-indigo-600">ეს ამბავი</strong>? დაწერე შენი ვერსია!
+                        </p>
+
+                        <!-- დამხმარე იდეები -->
+                        <div class="bg-amber-50 p-3 rounded-2xl space-y-2">
+                            <span class="text-xs font-extrabold text-amber-800 block">💡 დამხმარე კითხვები:</span>
+                            <ul class="text-xs text-amber-900 space-y-1 font-semibold list-disc list-inside">
+                                <li>სად წავიდნენ გმირები შემდეგ?</li>
+                                <li>რა ახალი მეგობარი იპოვეს?</li>
+                                <li>რა სასაცილო რამ შეემთხვათ?</li>
+                            </ul>
+                        </div>
+
+                        <textarea id="story-continuation-input" rows="6" placeholder="დაწერე აქ შენი ჯადოსნური გაგრძელება..." class="w-full p-4 rounded-2xl border-2 border-amber-200 focus:border-amber-500 focus:outline-none text-sm font-medium resize-none"></textarea>
+                    </div>
+
+                    <button onclick="saveStoryContinuation()" class="kid-btn w-full bg-amber-500 hover:bg-amber-600 text-white py-3.5 rounded-2xl font-extrabold text-sm">
+                        🌟 შევინახო ჩემი ისტორია (+2 ⭐)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- სექცია V: გაუზიარე მეგობარს -->
+        <!-- ===================================================================== -->
+        <section id="section-share" class="hidden space-y-6">
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border-4 border-sky-200 shadow-lg space-y-6">
+                <div class="text-center">
+                    <span class="text-5xl block mb-2">💌</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-sky-900">გაუზიარე შენი აღმოჩენა!</h2>
+                    <p class="text-sm text-slate-500 font-semibold mt-1">მოუყევი მეგობარს ან მშობელს, რა წაიკითხე და ვინ მოგეწონა ყველაზე მეტად.</p>
+                </div>
+
+                <!-- 1. საყვარელი პერსონაჟის არჩევა -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-extrabold text-slate-700">1. ვინ არის შენი საყვარელი პერსონაჟი?</label>
+                    <div id="character-choices" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <!-- გენერირდება JS-ით -->
+                    </div>
+                </div>
+
+                <!-- 2. შთაბეჭდილების დაწერა -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-extrabold text-slate-700">2. რა მოგეწონა ყველაზე მეტად ამ ამბავში?</label>
+                    <textarea id="share-opinion" rows="3" placeholder="მაგალითად: ძალიან მომეწონა, როგორ დაეხმარა ბაჭია მეგობარს..." class="w-full p-3.5 rounded-2xl border-2 border-sky-200 focus:border-sky-500 focus:outline-none text-sm font-medium"></textarea>
+                </div>
+
+                <!-- გასაზიარებელი ბარათის პრევიუ -->
+                <div id="share-preview-card" class="bg-gradient-to-br from-sky-100 to-indigo-100 p-5 rounded-2xl border-2 border-sky-300 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-sky-800 uppercase">📜 მკითხველის ბარათი</span>
+                        <span class="text-xs font-bold text-indigo-700">წიგნების კუნძული 🏝️</span>
+                    </div>
+                    <p id="preview-text" class="text-sm font-bold text-slate-800">
+                        მე წავიკითხე მოთხრობა! ჩემი საყვარელი გმირია...
+                    </p>
+                </div>
+
+                <button onclick="copyShareMessage()" class="kid-btn w-full bg-sky-500 hover:bg-sky-600 text-white py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2">
+                    📋 ტექსტის კოპირება მეგობრისთვის გასაგზავნად
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ქვედა მობილური ნავიგაცია -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t-4 border-amber-200 px-2 py-2 flex items-center justify-around z-40 shadow-lg">
+        <button onclick="switchTab('library')" class="mob-tab flex flex-col items-center p-1.5 rounded-xl text-indigo-600 font-extrabold text-xs">
+            <span class="text-xl">📚</span>
+            <span>წიგნები</span>
+        </button>
+        <button onclick="switchTab('reader')" class="mob-tab flex flex-col items-center p-1.5 rounded-xl text-slate-500 font-bold text-xs">
+            <span class="text-xl">📖</span>
+            <span>კითხვა</span>
+        </button>
+        <button onclick="switchTab('games')" class="mob-tab flex flex-col items-center p-1.5 rounded-xl text-slate-500 font-bold text-xs">
+            <span class="text-xl">🎮</span>
+            <span>თამაში</span>
+        </button>
+        <button onclick="switchTab('creative')" class="mob-tab flex flex-col items-center p-1.5 rounded-xl text-slate-500 font-bold text-xs">
+            <span class="text-xl">🎨</span>
+            <span>ხატვა</span>
+        </button>
+        <button onclick="switchTab('share')" class="mob-tab flex flex-col items-center p-1.5 rounded-xl text-slate-500 font-bold text-xs">
+            <span class="text-xl">💌</span>
+            <span>გაზიარება</span>
+        </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- მოდალური ფანჯარა: სიტყვების ჯადოსნური სამყარო -->
+    <!-- ===================================================================== -->
+    <div id="word-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-amber-300 shadow-2xl pop-in space-y-5 relative">
+            <button onclick="closeWordModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-extrabold text-slate-600">✕</button>
+
+            <div class="flex items-center gap-4">
+                <div id="modal-word-emoji" class="w-20 h-20 rounded-2xl bg-amber-100 flex items-center justify-center text-5xl shrink-0">
+                    🌟
+                </div>
+                <div>
+                    <span class="text-xs font-extrabold text-amber-600 uppercase">სიტყვის ახსნა</span>
+                    <h3 id="modal-word-title" class="text-2xl font-extrabold text-slate-900">სიტყვა</h3>
+                    <button onclick="speakCurrentWord()" class="mt-1 inline-flex items-center gap-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3 py-1 rounded-xl text-xs font-extrabold">
+                        🔊 მოსმენა
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-200">
+                <p id="modal-word-def" class="text-base font-bold text-slate-800 leading-relaxed"></p>
+            </div>
+
+            <!-- თარგმანი ინგლისურად (საჭიროების შემთხვევაში) -->
+            <div class="flex items-center justify-between bg-indigo-50 px-4 py-3 rounded-2xl">
+                <span class="text-xs font-extrabold text-indigo-800">🇬🇧 ინგლისურად:</span>
+                <span id="modal-word-en" class="text-sm font-extrabold text-indigo-950">Word</span>
+            </div>
+
+            <button onclick="closeWordModal()" class="kid-btn w-full bg-amber-400 hover:bg-amber-500 text-amber-950 py-3 rounded-2xl font-extrabold text-base">
+                გასაგებია! 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- მოდალური ფანჯარა: ჯილდოები და მიღწევები -->
+    <!-- ===================================================================== -->
+    <div id="rewards-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-4 border-purple-300 shadow-2xl pop-in space-y-5 relative">
+            <button onclick="closeRewardsModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-extrabold text-slate-600">✕</button>
+
+            <div class="text-center">
+                <span class="text-5xl block mb-1">🏆</span>
+                <h3 class="text-2xl font-extrabold text-purple-900">შენი ჯილდოები და სამკერდე ნიშნები</h3>
+                <p class="text-xs text-slate-500 font-bold">იკითხე წიგნები და გახსენი ყველა ჯილდო!</p>
+            </div>
+
+            <div id="badges-grid" class="grid grid-cols-2 gap-3">
+                <!-- გენერირდება JS-ით -->
+            </div>
+
+            <button onclick="closeRewardsModal()" class="kid-btn w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-2xl font-extrabold">
+                დახურვა
+            </button>
+        </div>
+    </div>
+
+    <!-- შეტყობინების ტოსტი (alert-ის ნაცვლად) -->
+    <div id="toast-box" class="hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 bg-slate-900 text-white px-5 py-4 rounded-2xl shadow-2xl z-50 flex items-center gap-3 pop-in">
+        <span id="toast-icon" class="text-2xl">🎉</span>
+        <p id="toast-message" class="text-sm font-bold"></p>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. მონაცემთა ბაზა: მოსწავლეების ინტერესებზე მორგებული მოთხრობები
+        // =========================================================================
+        const storiesData = [
+            {
+                id: 'turbo-car',
+                title: 'ტურბო და ჯადოსნური პარკინგი',
+                subtitle: 'სწრაფი წითელი მანქანის სახალისო თავგადასავალი',
+                category: 'cars',
+                categoryLabel: 'მანქანები 🏎️',
+                badgeColor: 'bg-blue-100 text-blue-800',
+                cardBg: 'bg-gradient-to-br from-blue-50 to-cyan-100 border-blue-200',
+                illustration: '🏎️',
+                characters: [
+                    { name: 'ტურბო', emoji: '🏎️' },
+                    { name: 'ბუსა', emoji: '🚌' },
+                    { name: 'მეხანძრე მაქსი', emoji: '🚒' },
+                    { name: 'რობო-შუქნიშანი', emoji: '🚦' }
+                ],
+                paragraphs: [
+                    'პატარა წითელ მანქანას, სახელად ტურბოს, ძალიან უყვარდა სწრაფად სირბილი. მაგრამ მას ერთი პრობლემა ჰქონდა — ტურბოს არ უყვარდა [პარკინგი] და მანქანას სულ უცნაურ ადგილას აჩერებდა.',
+                    'ერთ დღეს ტურბო „ოქროს ბორბლის“ დიდ [რბოლაში] ჩაერთო. ფინიშის ხაზთან მისვლამდე მას ვიწრო ხიდზე გავლა და სპეციალურ ადგილას ზუსტად გაჩერება სჭირდებოდა.',
+                    'გზაზე ტურბომ დაინახა პატარა ავტობუსი ბუსა, რომელსაც ბორბალი [ორმოში] ჩავარდნოდა. ტურბომ სიჩქარე შეანელა, მეგობარს ბაგირი ჩააბა და ორმოდან ამოიყვანა.',
+                    'ფინიშთან ტურბომ ღრმად ჩაისუნთქა, ფრთხილად მოუხვია და მანქანა ზუსტად ხაზებს შორის გააჩერა! მან არა მხოლოდ რბოლა მოიგო, არამედ [მეგობრობის] თასიც მიიღო.'
+                ],
+                dictionary: {
+                    'პარკინგი': {
+                        def: 'სპეციალურად გამოყოფილი ადგილი, სადაც მანქანებს აჩერებენ.',
+                        emoji: '🅿️',
+                        en: 'Parking'
+                    },
+                    'რბოლაში': {
+                        def: 'შეჯიბრი, სადაც მონაწილეები ცდილობენ ყველაზე სწრაფად მივიდნენ ფინიშამდე.',
+                        emoji: '🏁',
+                        en: 'In a race'
+                    },
+                    'ორმოში': {
+                        def: 'მიწაში ან გზაზე ამოთხრილი ღრმა ადგილი.',
+                        emoji: '🕳️',
+                        en: 'In a hole'
+                    },
+                    'მეგობრობის': {
+                        def: 'ერთმანეთის სიყვარული, პატივისცემა და გასაჭირში დახმარება.',
+                        emoji: '🤝',
+                        en: 'Of friendship'
+                    }
+                },
+                activities: {
+                    quiz: {
+                        question: 'რა უჭირდა ყველაზე მეტად პატარა წითელ მანქანა ტურბოს?',
+                        options: ['სწრაფად სიარული', 'მანქანის სწორად გაჩერება (პარკინგი)', 'სიგნალის მიცემა'],
+                        correct: 1
+                    },
+                    match: [
+                        { word: 'პარკინგი', emoji: '🅿️' },
+                        { word: 'რბოლა', emoji: '🏁' },
+                        { word: 'მეგობრობა', emoji: '🤝' }
+                    ],
+                    sequence: [
+                        'ტურბომ „ოქროს ბორბლის“ რბოლა დაიწყო.',
+                        'ტურბო ავტობუს ბუსას ორმოდან ამოსვლაში დაეხმარა.',
+                        'ტურბომ მანქანა ფინიშთან ზუსტად გააჩერა და გაიმარჯვა.'
+                    ],
+                    characterRiddle: {
+                        clue: 'მე გზაზე ორმოში ჩავვარდი, მაგრამ ტურბომ ბაგირით ამომიყვანა. ვინ ვარ მე?',
+                        options: ['ავტობუსი ბუსა 🚌', 'მეხანძრე მაქსი 🚒', 'რობო-შუქნიშანი 🚦'],
+                        correct: 0
+                    },
+                    mainIdea: {
+                        question: 'რა არის ამ მოთხრობის მთავარი აზრი?',
+                        options: [
+                            'მეგობრის დახმარება და სიფრთხილე გამარჯვებაზე მნიშვნელოვანია',
+                            'მხოლოდ სწრაფი სიარულია მთავარი',
+                            'ავტობუსები არ უნდა დადიოდნენ გზაზე'
+                        ],
+                        correct: 0
+                    }
+                }
+            },
+            {
+                id: 'roblox-island',
+                title: 'კუბიკების კუნძულის საიდუმლო',
+                subtitle: 'ლუკასა და ნინის თავგადასავალი ვირტუალურ სამყაროში',
+                category: 'adventure',
+                categoryLabel: 'თავგადასავალი 🧱',
+                badgeColor: 'bg-purple-100 text-purple-800',
+                cardBg: 'bg-gradient-to-br from-purple-50 to-fuchsia-100 border-purple-200',
+                illustration: '🧱',
+                characters: [
+                    { name: 'ლუკა', emoji: '👦' },
+                    { name: 'ნინი', emoji: '👧' },
+                    { name: 'რობოტი ბიპი', emoji: '🤖' },
+                    { name: 'დრაკონი პიქსელი', emoji: '🐲' }
+                ],
+                paragraphs: [
+                    'ლუკამ და ნინიმ ახალი თამაში ჩართეს და უცებ ფერადი [კუბიკების] კუნძულზე აღმოჩნდნენ. აქ ხეებიც კი კვადრატული იყო, ხოლო ღრუბლები ტკბილ ბამბას ჰგავდა.',
+                    'მათ შეხვდათ პატარა რობოტი ბიპი, რომელმაც უთხრა: „კუნძულის მთავარი [პორტალი] ჩაიკეტა! მის გასაღებად სამი ოქროს გასაღები უნდა იპოვოთ“.',
+                    'მეგობრებმა ერთად ააშენეს ფერადი ხიდი მდინარეზე გადასასვლელად და გამოიცნეს [გამოცანა], რომელიც კეთილ დრაკონ პიქსელს ეკუთვნოდა.',
+                    'როდესაც სამივე გასაღები შეაგროვეს, კუნძულზე ფეიერვერკი აინთო! ბავშვები მიხვდნენ, რომ [გუნდური] მუშაობით ნებისმიერი სირთულის დაძლევა შეიძლება.'
+                ],
+                dictionary: {
+                    'კუბიკების': {
+                        def: 'პატარა კვადრატული ფორმის სათამაშო ან სამშენებლო ნაწილები.',
+                        emoji: '🧊',
+                        en: 'Of blocks / cubes'
+                    },
+                    'პორტალი': {
+                        def: 'ჯადოსნური კარი, რომელსაც ერთი სამყაროდან მეორეში გადაჰყავხარ.',
+                        emoji: '🌀',
+                        en: 'Portal'
+                    },
+                    'გამოცანა': {
+                        def: 'სახალისო კითხვა, რომელსაც დაფიქრება და გამოცნობა სჭირდება.',
+                        emoji: '❓',
+                        en: 'Riddle'
+                    },
+                    'გუნდური': {
+                        def: 'როდესაც რამდენიმე ადამიანი ერთად, შეთანხმებულად აკეთებს საქმეს.',
+                        emoji: '🤜🤛',
+                        en: 'Teamwork'
+                    }
+                },
+                activities: {
+                    quiz: {
+                        question: 'რამდენი ოქროს გასაღები სჭირდებოდათ ბავშვებს პორტალის გასაღებად?',
+                        options: ['ერთი', 'სამი', 'ათი'],
+                        correct: 1
+                    },
+                    match: [
+                        { word: 'კუბიკი', emoji: '🧊' },
+                        { word: 'პორტალი', emoji: '🌀' },
+                        { word: 'გამოცანა', emoji: '❓' }
+                    ],
+                    sequence: [
+                        'ლუკა და ნინი კუბიკების კუნძულზე მოხვდნენ.',
+                        'მათ ააშენეს ხიდი და ამოხსნეს დრაკონის გამოცანა.',
+                        'გუნდური მუშაობით გახსნეს პორტალი.'
+                    ],
+                    characterRiddle: {
+                        clue: 'მე პატარა რობოტი ვარ და ბავშვებს პორტალის საიდუმლო გავუმხილე. ვინ ვარ მე?',
+                        options: ['რობოტი ბიპი 🤖', 'დრაკონი პიქსელი 🐲', 'ლუკა 👦'],
+                        correct: 0
+                    },
+                    mainIdea: {
+                        question: 'რა გვასწავლა ამ თავგადასავალმა?',
+                        options: [
+                            'ერთად და გუნდურად ყველა დაბრკოლებას გადავლახავთ',
+                            'თამაში მარტო ჯობია',
+                            'დრაკონების უნდა გვეშინოდეს'
+                        ],
+                        correct: 0
+                    }
+                }
+            },
+            {
+                id: 'detective-fox',
+                title: 'მელია ფოქსი და დაკარგული თაფლი',
+                subtitle: 'სასაცილო დეტექტიური ამბავი ტყის ბინადრებზე',
+                category: 'animals',
+                categoryLabel: 'ცხოველები 🐶',
+                badgeColor: 'bg-amber-100 text-amber-800',
+                cardBg: 'bg-gradient-to-br from-amber-50 to-orange-100 border-amber-200',
+                illustration: '🦊',
+                characters: [
+                    { name: 'მელია ფოქსი', emoji: '🦊' },
+                    { name: 'დათვი ბუბუ', emoji: '🐻' },
+                    { name: 'ციყვი კაკუნა', emoji: '🐿️' },
+                    { name: 'ბუ პროფესორი', emoji: '🦉' }
+                ],
+                paragraphs: [
+                    'დილით ტყეში დიდი ალიაქოთი ატყდა — დათვ ბუბუს ტკბილი თაფლით სავსე ქილა გაუქრა! საქმეში მაშინვე ჩაერთო ტყის საუკეთესო [დეტექტივი], მელია ფოქსი.',
+                    'ფოქსმა ამოიღო თავისი დიდი [ლუპა] და მიწაზე დაკვირვება დაიწყო. ქილის ადგილას მან პატარა, წებოვანი ნაკვალევი და კაკლის ნაჭუჭი იპოვა.',
+                    'ნაკვალევს ფოქსი მაღალ მუხამდე მიჰყვა, სადაც ციყვი კაკუნა იჯდა და [მორცხვად] იღიმოდა. თურმე კაკუნას სტუმრები ჰყავდა და ნამცხვრისთვის თაფლი უკითხავად აიღო.',
+                    'ციყვმა ბოდიში მოიხადა და ყველა ტყის ბინადარი უგემრიელეს თაფლიან [ნამცხვარზე] დაპატიჟა. ბოლოს ყველამ ბევრი იცინა!'
+                ],
+                dictionary: {
+                    'დეტექტივი': {
+                        def: 'ადამიანი ან პერსონაჟი, რომელიც იკვლევს საიდუმლოებებს და პოულობს დაკარგულ ნივთებს.',
+                        emoji: '🕵️',
+                        en: 'Detective'
+                    },
+                    'ლუპა': {
+                        def: 'გამადიდებელი შუშა, რომლითაც პატარა დეტალები დიდად ჩანს.',
+                        emoji: '🔍',
+                        en: 'Magnifying glass'
+                    },
+                    'მორცხვად': {
+                        def: 'მორიდებულად, როცა ცოტა გრცხვენია შენი საქციელის.',
+                        emoji: '😊',
+                        en: 'Shyly'
+                    },
+                    'ნამცხვარზე': {
+                        def: 'ტკბილი, გემრიელი ცომეული დესერტი.',
+                        emoji: '🧁',
+                        en: 'On a cake'
+                    }
+                },
+                activities: {
+                    quiz: {
+                        question: 'რა იპოვა მელია ფოქსმა ლუპით ქილის ადგილას?',
+                        options: ['ოქროს მონეტა', 'წებოვანი ნაკვალევი და კაკლის ნაჭუჭი', 'წითელი ბურთი'],
+                        correct: 1
+                    },
+                    match: [
+                        { word: 'ლუპა', emoji: '🔍' },
+                        { word: 'თაფლი', emoji: '🍯' },
+                        { word: 'ნამცხვარი', emoji: '🧁' }
+                    ],
+                    sequence: [
+                        'დათვ ბუბუს თაფლის ქილა დაეკარგა.',
+                        'მელია ფოქსმა ლუპით კვალს მიაგნო.',
+                        'ციყვმა ბოდიში მოიხადა და მეგობრებს ნამცხვრით გაუმასპინძლდა.'
+                    ],
+                    characterRiddle: {
+                        clue: 'მე ლუპით დავდივარ ტყეში და საიდუმლოებებს ვხსნი. ვინ ვარ მე?',
+                        options: ['დათვი ბუბუ 🐻', 'მელია ფოქსი 🦊', 'ციყვი კაკუნა 🐿️'],
+                        correct: 1
+                    },
+                    mainIdea: {
+                        question: 'რა არის ამ სასაცილო ამბის მთავარი გაკვეთილი?',
+                        options: [
+                            'სხვისი ნივთის აღებამდე ნებართვა უნდა ვიკითხოთ',
+                            'თაფლი არ არის გემრიელი',
+                            'მელიებს არ უყვართ ტყე'
+                        ],
+                        correct: 0
+                    }
+                }
+            },
+            {
+                id: 'cloud-painter',
+                title: 'ფერადი ღრუბლების მხატვარი',
+                subtitle: 'ჯადოსნური ზღაპარი პატარა ფერიაზე',
+                category: 'fairytale',
+                categoryLabel: 'ზღაპარი ✨',
+                badgeColor: 'bg-pink-100 text-pink-800',
+                cardBg: 'bg-gradient-to-br from-pink-50 to-rose-100 border-pink-200',
+                illustration: '🧚‍♀️',
+                characters: [
+                    { name: 'ფერია ლილი', emoji: '🧚‍♀️' },
+                    { name: 'მზე ოქროსთვალა', emoji: '☀️' },
+                    { name: 'ღრუბელი ბამბა', emoji: '☁️' },
+                    { name: 'ცისარტყელა', emoji: '🌈' }
+                ],
+                paragraphs: [
+                    'ცაში, ყველაზე მაღალ მთაზე, ცხოვრობდა პატარა ფერია ლილი. მას ჰქონდა ჯადოსნური [ფუნჯი], რომლითაც ყოველ დილით ცას ფერებს ჩუქნიდა.',
+                    'ერთ დღეს ცა სულ ნაცრისფერი და მოწყენილი იყო. ღრუბელ ბამბას ტირილი უნდოდა, რადგან თავისი თეთრი [პალიტრა] დაეკარგა.',
+                    'ლილიმ გაიღიმა, ფუნჯი მზის სხივში ჩააწო და ღრუბელს ჯერ ყვითელი, შემდეგ კი ვარდისფერი და ცისფერი [ზოლები] დაახატა.',
+                    'უცებ მთელ ცაზე ულამაზესი [ცისარტყელა] გადაიჭიმა! დედამიწაზე ბავშვებმა ცას ახედეს და სიხარულით ტაში დაუკრეს.'
+                ],
+                dictionary: {
+                    'ფუნჯი': {
+                        def: 'ხელსაწყო, რომლითაც მხატვრები საღებავებს უსვამენ.',
+                        emoji: '🖌️',
+                        en: 'Paintbrush'
+                    },
+                    'პალიტრა': {
+                        def: 'პატარა დაფა, რომელზეც მხატვარი სხვადასხვა ფერის საღებავებს ურევს.',
+                        emoji: '🎨',
+                        en: 'Palette'
+                    },
+                    'ზოლები': {
+                        def: 'გრძელი, ფერადი ხაზები.',
+                        emoji: '〰️',
+                        en: 'Stripes'
+                    },
+                    'ცისარტყელა': {
+                        def: 'შვიდფერიანი ლამაზი რკალი ცაზე, რომელიც წვიმისა და მზის დროს ჩნდება.',
+                        emoji: '🌈',
+                        en: 'Rainbow'
+                    }
+                },
+                activities: {
+                    quiz: {
+                        question: 'რაში ჩააწო ფერია ლილიმ თავისი ჯადოსნური ფუნჯი?',
+                        options: ['წყალში', 'მზის სხივში', 'რძეში'],
+                        correct: 1
+                    },
+                    match: [
+                        { word: 'ფუნჯი', emoji: '🖌️' },
+                        { word: 'პალიტრა', emoji: '🎨' },
+                        { word: 'ცისარტყელა', emoji: '🌈' }
+                    ],
+                    sequence: [
+                        'ცა ნაცრისფერი და მოწყენილი იყო.',
+                        'ლილიმ ფუნჯი მზის სხივში ჩააწო და ღრუბელი გააფერადა.',
+                        'ცაზე ულამაზესი ცისარტყელა გამოჩნდა.'
+                    ],
+                    characterRiddle: {
+                        clue: 'მე ცაზე ვცხოვრობ და ჯადოსნური ფუნჯით ღრუბლებს ვაფერადებ. ვინ ვარ მე?',
+                        options: ['ფერია ლილი 🧚‍♀️', 'მზე ოქროსთვალა ☀️', 'ღრუბელი ბამბა ☁️'],
+                        correct: 0
+                    },
+                    mainIdea: {
+                        question: 'რა არის ამ ზღაპრის მთავარი აზრი?',
+                        options: [
+                            'სიკეთითა და შემოქმედებით სხვების გახარება შეგვიძლია',
+                            'ღრუბლები სულ ნაცრისფერი უნდა იყოს',
+                            'ხატვა არ არის საინტერესო'
+                        ],
+                        correct: 0
+                    }
+                }
+            }
+        ];
+
+        // სამკერდე ნიშნები (ჯილდოები)
+        const badgesData = [
+            { id: 'first_book', title: 'პირველი ნაბიჯი', desc: 'წაიკითხე 1 მოთხრობა', emoji: '📖', reqStars: 2 },
+            { id: 'word_master', title: 'სიტყვების ჯადოქარი', desc: 'აღმოაჩინე ახალი სიტყვები', emoji: '🪄', reqStars: 5 },
+            { id: 'super_gamer', title: 'გონიერი მოთამაშე', desc: 'დააგროვე 10 ვარსკვლავი', emoji: '🎮', reqStars: 10 },
+            { id: 'island_hero', title: 'კუნძულის გმირი', desc: 'დააგროვე 15 ვარსკვლავი', emoji: '👑', reqStars: 15 }
+        ];
+
+        // =========================================================================
+        // 2. აპლიკაციის მდგომარეობა (State)
+        // =========================================================================
+        let state = {
+            stars: 0,
+            completedStories: [],
+            currentStory: storiesData[0],
+            fontSize: 20,
+            currentWordObj: null,
+            currentActivityStep: 0,
+            selectedCharacter: '',
+            isReadingAloud: false
+        };
+
+        // Tone.js სინთეზატორი ხმოვანი ეფექტებისთვის
+        let synth = null;
+        function playSound(type) {
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (type === 'star') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n');
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease('C4', '16n');
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A2', '8n');
+                }
+            } catch (e) {
+                // აუდიო შეცდომის იგნორირება
+            }
+        }
+
+        // =========================================================================
+        // 3. ინიციალიზაცია და ნავიგაცია
+        // =========================================================================
+        window.onload = function() {
+            renderLibrary('all');
+            loadStoryIntoReader(storiesData[0], false);
+            initCanvas();
+            updateStatsUI();
+        };
+
+        function switchTab(tabName) {
+            playSound('click');
+            stopReadAloud();
+
+            // ყველა სექციის დამალვა
+            ['library', 'reader', 'games', 'creative', 'share'].forEach(sec => {
+                document.getElementById(`section-${sec}`).classList.add('hidden');
+            });
+
+            // არჩეულის გამოჩენა
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            // დესკტოპ ნავიგაციის სტილის განახლება
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.className = 'nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-white text-slate-700 hover:bg-indigo-50 border-2 border-slate-200';
+            });
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if (activeNav) {
+                activeNav.className = 'nav-tab px-5 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 bg-indigo-600 text-white shadow-md';
+            }
+
+            // სპეციფიკური განახლებები ჩანართების მიხედვით
+            if (tabName === 'games') {
+                renderGamesSection();
+            } else if (tabName === 'creative') {
+                document.getElementById('creative-story-name').innerText = `„${state.currentStory.title}“`;
+                resizeCanvas();
+            } else if (tabName === 'share') {
+                renderShareSection();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function addStars(amount, reasonText) {
+            state.stars += amount;
+            updateStatsUI();
+            playSound('star');
+            showToast(`+${amount} ⭐ ${reasonText}`, '🌟');
+        }
+
+        function updateStatsUI() {
+            document.getElementById('star-count').innerText = state.stars;
+            document.getElementById('completed-count').innerText = `${state.completedStories.length}/${storiesData.length}`;
+        }
+
+        function showToast(msg, icon = '🎉') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').innerText = msg;
+            document.getElementById('toast-icon').innerText = icon;
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3500);
+        }
+
+        // =========================================================================
+        // 4. I. ჩემი ბიბლიოთეკა
+        // =========================================================================
+        function filterStories(category) {
+            playSound('click');
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn px-4 py-2 rounded-2xl font-bold text-sm bg-white text-slate-700 border-2 border-slate-200 hover:bg-indigo-50';
+            });
+            event.target.className = 'filter-btn active px-4 py-2 rounded-2xl font-bold text-sm bg-indigo-600 text-white shadow';
+            renderLibrary(category);
+        }
+
+        function renderLibrary(filter) {
+            const grid = document.getElementById('stories-grid');
+            grid.innerHTML = '';
+
+            const filtered = filter === 'all'
+                ? storiesData
+                : storiesData.filter(s => s.category === filter);
+
+            filtered.forEach(story => {
+                const isDone = state.completedStories.includes(story.id);
+                const card = document.createElement('div');
+                card.className = `kid-card rounded-3xl p-6 border-4 ${story.cardBg} flex flex-col justify-between gap-4 relative`;
+
+                card.innerHTML = `
+                    ${isDone ? '<span class="absolute top-4 right-4 bg-emerald-500 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow">✅ წაკითხულია</span>' : ''}
+                    <div class="flex items-start gap-4">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/80 flex items-center justify-center text-5xl sm:text-6xl shadow-sm shrink-0">
+                            ${story.illustration}
+                        </div>
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${story.badgeColor} mb-2">
+                                ${story.categoryLabel}
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug mb-1">${story.title}</h3>
+                            <p class="text-sm text-slate-600 font-medium">${story.subtitle}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-black/5">
+                        <span class="text-xs font-bold text-slate-500">⏱️ 2 წუთი საკითხავი</span>
+                        <button onclick="openStory('${story.id}')" class="kid-btn bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-2xl font-extrabold text-sm">
+                            📖 წაკითხვა
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openStory(storyId) {
+            const story = storiesData.find(s => s.id === storyId);
+            if (!story) return;
+            loadStoryIntoReader(story, true);
+        }
+
+        // =========================================================================
+        // 5. II. კითხვა და სიტყვების ჯადოსნური სამყარო
+        // =========================================================================
+        function loadStoryIntoReader(story, autoSwitch = true) {
+            state.currentStory = story;
+            state.currentActivityStep = 0;
+
+            document.getElementById('reader-illustration').innerText = story.illustration;
+            document.getElementById('reader-illustration').className = `w-36 h-36 sm:w-44 sm:h-44 rounded-3xl flex items-center justify-center text-7xl sm:text-8xl shadow-inner shrink-0 ${story.cardBg}`;
+            document.getElementById('reader-category').innerText = story.categoryLabel;
+            document.getElementById('reader-category').className = `inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 ${story.badgeColor}`;
+            document.getElementById('reader-title').innerText = story.title;
+            document.getElementById('reader-subtitle').innerText = story.subtitle;
+
+            const pContainer = document.getElementById('reader-paragraphs');
+            pContainer.innerHTML = '';
+            pContainer.style.fontSize = `${state.fontSize}px`;
+
+            story.paragraphs.forEach((text, index) => {
+                const p = document.createElement('p');
+                p.className = 'p-4 rounded-2xl bg-slate-50/80 border border-slate-100 hover:bg-amber-50/40 transition-colors';
+                // [სიტყვა] ფორმატის გარდაქმნა ინტერაქტიულ ღილაკად
+                const formattedHtml = text.replace(/\[(.*?)\]/g, (match, word) => {
+                    return `<span onclick="openWordModal('${word}')" class="magic-word" title="დააჭირე განმარტებისთვის">${word}</span>`;
+                });
+                p.innerHTML = `<span class="inline-block w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold text-center leading-7 mr-2">${index + 1}</span> ${formattedHtml}`;
+                pContainer.appendChild(p);
+            });
+
+            if (autoSwitch) {
+                switchTab('reader');
+            }
+        }
+
+        function changeFontSize(delta) {
+            state.fontSize = Math.min(28, Math.max(16, state.fontSize + delta));
+            document.getElementById('reader-paragraphs').style.fontSize = `${state.fontSize}px`;
+        }
+
+        // სიტყვის განმარტების მოდალი
+        function openWordModal(word) {
+            playSound('click');
+            const dict = state.currentStory.dictionary;
+            const info = dict[word];
+            if (!info) return;
+
+            state.currentWordObj = { word, ...info };
+            document.getElementById('modal-word-title').innerText = word;
+            document.getElementById('modal-word-emoji').innerText = info.emoji;
+            document.getElementById('modal-word-def').innerText = info.def;
+            document.getElementById('modal-word-en').innerText = info.en;
+
+            document.getElementById('word-modal').classList.remove('hidden');
+        }
+
+        function closeWordModal() {
+            document.getElementById('word-modal').classList.add('hidden');
+        }
+
+        // ხმოვანი წაკითხვა (Web Speech API)
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('შენს ბრაუზერს არ აქვს ხმოვანი წაკითხვის მხარდაჭერა', '🔇');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            // ვცდილობთ ქართული ხმის პოვნას, წინააღმდეგ შემთხვევაში სტანდარტული ხმით წაიკითხავს
+            const voices = window.speechSynthesis.getVoices();
+            const kaVoice = voices.find(v => v.lang.includes('ka'));
+            if (kaVoice) utterance.voice = kaVoice;
+            utterance.lang = 'ka-GE';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakCurrentWord() {
+            if (state.currentWordObj) {
+                speakText(`${state.currentWordObj.word}. ${state.currentWordObj.def}`);
+            }
+        }
+
+        function toggleReadAloud() {
+            const btnText = document.getElementById('read-aloud-text');
+            const btnIcon = document.getElementById('read-aloud-icon');
+
+            if (state.isReadingAloud) {
+                stopReadAloud();
+            } else {
+                state.isReadingAloud = true;
+                btnText.innerText = 'შეჩერება';
+                btnIcon.innerText = '⏹️';
+                const cleanText = state.currentStory.paragraphs.join(' ').replace(/\[|\]/g, '');
+                speakText(`${state.currentStory.title}. ${cleanText}`);
+            }
+        }
+
+        function stopReadAloud() {
+            state.isReadingAloud = false;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            const btnText = document.getElementById('read-aloud-text');
+            const btnIcon = document.getElementById('read-aloud-icon');
+            if (btnText) btnText.innerText = 'ხმამაღლა წაკითხვა';
+            if (btnIcon) btnIcon.innerText = '🔊';
+        }
+
+        function finishReadingAndPlay() {
+            if (!state.completedStories.includes(state.currentStory.id)) {
+                state.completedStories.push(state.currentStory.id);
+                addStars(2, 'მოთხრობის წაკითხვისთვის!');
+                renderLibrary('all');
+            }
+            switchTab('games');
+        }
+
+        // =========================================================================
+        // 6. III. ვითამაშოთ და ვისწავლოთ (5 ეტაპიანი აქტივობები)
+        // =========================================================================
+        function renderGamesSection() {
+            const story = state.currentStory;
+            document.getElementById('games-story-title').innerText = `თამაშები: „${story.title}“`;
+
+            // ნაბიჯების ღილაკები
+            const stepsContainer = document.getElementById('activity-steps');
+            stepsContainer.innerHTML = '';
+            const labels = ['1. კითხვა', '2. სურათები', '3. თანმიმდევრობა', '4. ვინ ვარ მე?', '5. მთავარი აზრი'];
+
+            labels.forEach((lbl, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = lbl;
+                btn.onclick = () => { state.currentActivityStep = idx; renderGamesSection(); };
+                btn.className = idx === state.currentActivityStep
+                    ? 'px-3 py-1.5 rounded-xl font-extrabold text-xs bg-emerald-600 text-white shadow'
+                    : 'px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-100 text-slate-600 hover:bg-emerald-50';
+                stepsContainer.appendChild(btn);
+            });
+
+            const container = document.getElementById('activity-container');
+            const act = story.activities;
+
+            // ეტაპი 0: უპასუხე კითხვას
+            if (state.currentActivityStep === 0) {
+                container.innerHTML = `
+                    <div class="space-y-5 pop-in">
+                        <span class="inline-block bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-xs font-extrabold">დავალება 1: იპოვე სწორი პასუხი</span>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">${act.quiz.question}</h3>
+                        <div class="grid grid-cols-1 gap-3">
+                            ${act.quiz.options.map((opt, i) => `
+                                <button onclick="checkMultipleChoice(${i}, ${act.quiz.correct})" class="kid-btn text-left p-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 font-bold text-base flex items-center gap-3">
+                                    <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold">${i + 1}</span>
+                                    <span>${opt}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            // ეტაპი 1: დააკავშირე სიტყვა და სურათი
+            else if (state.currentActivityStep === 1) {
+                const shuffledEmojis = [...act.match].sort(() => Math.random() - 0.5);
+                container.innerHTML = `
+                    <div class="space-y-5 pop-in">
+                        <span class="inline-block bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-extrabold">დავალება 2: დააკავშირე სიტყვა და სურათი</span>
+                        <h3 class="text-xl font-extrabold text-slate-900">ჯერ დააჭირე სიტყვას, შემდეგ კი მის შესაბამის სურათს!</h3>
+                        <div class="grid grid-cols-2 gap-6 max-w-lg mx-auto pt-2">
+                            <div class="space-y-3" id="match-words">
+                                ${act.match.map(m => `
+                                    <button onclick="selectMatchWord(this, '${m.word}')" class="match-word-btn w-full p-4 rounded-2xl bg-white border-2 border-amber-300 font-extrabold text-base shadow-sm">
+                                        ${m.word}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-3" id="match-emojis">
+                                ${shuffledEmojis.map(m => `
+                                    <button onclick="selectMatchEmoji(this, '${m.word}')" class="match-emoji-btn w-full p-3 rounded-2xl bg-white border-2 border-sky-300 text-3xl shadow-sm">
+                                        ${m.emoji}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            // ეტაპი 2: დაალაგე მოვლენები სწორი თანმიმდევრობით
+            else if (state.currentActivityStep === 2) {
+                const shuffledEvents = act.sequence.map((txt, idx) => ({ txt, idx })).sort(() => Math.random() - 0.5);
+                window.userSequence = [];
+                container.innerHTML = `
+                    <div class="space-y-5 pop-in">
+                        <span class="inline-block bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-extrabold">დავალება 3: დაალაგე მოვლენები თანმიმდევრობით</span>
+                        <h3 class="text-xl font-extrabold text-slate-900">დააჭირე წინადადებებს იმ თანმიმდევრობით, როგორც მოთხრობაში მოხდა (1 → 2 → 3):</h3>
+                        <div class="space-y-3">
+                            ${shuffledEvents.map(ev => `
+                                <button onclick="pickSequenceItem(this, ${ev.idx})" class="w-full text-left p-4 rounded-2xl bg-white border-2 border-purple-200 hover:border-purple-500 font-bold text-sm sm:text-base flex items-center justify-between">
+                                    <span>${ev.txt}</span>
+                                    <span class="seq-badge w-8 h-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center font-extrabold">?</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            // ეტაპი 3: გამოიცანი პერსონაჟი
+            else if (state.currentActivityStep === 3) {
+                container.innerHTML = `
+                    <div class="space-y-5 pop-in">
+                        <span class="inline-block bg-pink-100 text-pink-800 px-3 py-1 rounded-full text-xs font-extrabold">დავალება 4: გამოიცანი პერსონაჟი</span>
+                        <div class="bg-pink-50 p-5 rounded-2xl border-2 border-pink-200">
+                            <p class="text-lg font-extrabold text-pink-950">„${act.characterRiddle.clue}“</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            ${act.characterRiddle.options.map((opt, i) => `
+                                <button onclick="checkMultipleChoice(${i}, ${act.characterRiddle.correct})" class="kid-btn p-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-pink-400 font-extrabold text-base text-center">
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            // ეტაპი 4: იპოვე ამბის მთავარი აზრი
+            else if (state.currentActivityStep === 4) {
+                container.innerHTML = `
+                    <div class="space-y-5 pop-in">
+                        <span class="inline-block bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-extrabold">დავალება 5: იპოვე ამბის მთავარი აზრი</span>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">${act.mainIdea.question}</h3>
+                        <div class="grid grid-cols-1 gap-3">
+                            ${act.mainIdea.options.map((opt, i) => `
+                                <button onclick="checkMultipleChoice(${i}, ${act.mainIdea.correct}, true)" class="kid-btn text-left p-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-emerald-400 font-bold text-base">
+                                    ✨ ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function checkMultipleChoice(selectedIdx, correctIdx, isLast = false) {
+            if (selectedIdx === correctIdx) {
+                addStars(1, 'ყოჩაღ! სწორი პასუხია!');
+                setTimeout(() => {
+                    if (isLast) {
+                        showToast('გილოცავ! ყველა დავალება შეასრულე! ახლა შეგიძლია დახატო!', '🏆');
+                        switchTab('creative');
+                    } else {
+                        state.currentActivityStep++;
+                        renderGamesSection();
+                    }
+                }, 900);
+            } else {
+                playSound('error');
+                showToast('კიდევ ერთხელ სცადე! შენ აუცილებლად გამოიცნობ 💪', '🤔');
+            }
+        }
+
+        // სიტყვისა და სურათის დაკავშირების ლოგიკა
+        let selectedWordEl = null;
+        let selectedWordVal = null;
+        let matchedCount = 0;
+
+        function selectMatchWord(el, word) {
+            playSound('click');
+            document.querySelectorAll('.match-word-btn').forEach(b => b.classList.remove('ring-4', 'ring-amber-400'));
+            el.classList.add('ring-4', 'ring-amber-400');
+            selectedWordEl = el;
+            selectedWordVal = word;
+        }
+
+        function selectMatchEmoji(el, word) {
+            if (!selectedWordVal) {
+                showToast('ჯერ მარცხენა მხარეს სიტყვა აირჩიე!', '👈');
+                return;
+            }
+            if (selectedWordVal === word) {
+                selectedWordEl.classList.add('bg-emerald-100', 'border-emerald-500', 'opacity-60');
+                selectedWordEl.disabled = true;
+                el.classList.add('bg-emerald-100', 'border-emerald-500', 'opacity-60');
+                el.disabled = true;
+                selectedWordVal = null;
+                matchedCount++;
+                playSound('star');
+
+                if (matchedCount === 3) {
+                    matchedCount = 0;
+                    addStars(1, 'ყველა სურათი სწორად დააკავშირე!');
+                    setTimeout(() => {
+                        state.currentActivityStep++;
+                        renderGamesSection();
+                    }, 900);
+                }
+            } else {
+                playSound('error');
+                showToast('ეს სურათი სხვა სიტყვას ეკუთვნის, სცადე თავიდან!', '🔄');
+            }
+        }
+
+        // მოვლენების თანმიმდევრობის ლოგიკა
+        function pickSequenceItem(btn, correctIdx) {
+            const expectedIdx = window.userSequence.length;
+            if (correctIdx === expectedIdx) {
+                window.userSequence.push(correctIdx);
+                btn.classList.add('bg-emerald-50', 'border-emerald-500');
+                btn.disabled = true;
+                const badge = btn.querySelector('.seq-badge');
+                badge.innerText = window.userSequence.length;
+                badge.className = 'seq-badge w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-extrabold';
+                playSound('click');
+
+                if (window.userSequence.length === 3) {
+                    addStars(1, 'მოვლენები ზუსტად დაალაგე!');
+                    setTimeout(() => {
+                        state.currentActivityStep++;
+                        renderGamesSection();
+                    }, 900);
+                }
+            } else {
+                playSound('error');
+                showToast('დაფიქრდი, რა მოხდა უფრო ადრე ამბავში?', '📖');
+            }
+        }
+
+        // =========================================================================
+        // 7. IV. ჩემი შემოქმედებითი კუთხე (Canvas ხატვა)
+        // =========================================================================
+        let canvas, ctx;
+        let isDrawing = false;
+        let brushColor = '#3B82F6';
+        let brushSize = 8;
+
+        function initCanvas() {
+            canvas = document.getElementById('drawing-canvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // მაუსის ივენთები
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('mouseout', stopDraw);
+
+            // სენსორული (Touch) ივენთები
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                startDraw({ clientX: touch.clientX, clientY: touch.clientY });
+            });
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                draw({ clientX: touch.clientX, clientY: touch.clientY });
+            });
+            canvas.addEventListener('touchend', stopDraw);
+        }
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper || !canvas) return;
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            }
+        }
+
+        function startDraw(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.strokeStyle = brushColor;
+            ctx.lineWidth = brushSize;
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+        }
+
+        function stopDraw() {
+            isDrawing = false;
+        }
+
+        function setBrushColor(color) {
+            brushColor = color;
+            playSound('click');
+        }
+
+        function setBrushSize(size) {
+            brushSize = size;
+            playSound('click');
+        }
+
+        function stampEmoji(emoji) {
+            playSound('click');
+            ctx.font = '48px serif';
+            const x = Math.random() * (canvas.width - 80) + 20;
+            const y = Math.random() * (canvas.height - 80) + 50;
+            ctx.fillText(emoji, x, y);
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            playSound('click');
+        }
+
+        function saveDrawingReward() {
+            addStars(2, 'შენი ნახატი შენახულია!');
+        }
+
+        function saveStoryContinuation() {
+            const val = document.getElementById('story-continuation-input').value.trim();
+            if (val.length < 5) {
+                showToast('ჯერ დაწერე რამდენიმე სიტყვა ამბის გასაგრძელებლად!', '✍️');
+                return;
+            }
+            addStars(2, 'რა მაგარი გაგრძელება მოიფიქრე!');
+            document.getElementById('story-continuation-input').value = '';
+        }
+
+        // =========================================================================
+        // 8. V. გაუზიარე მეგობარს
+        // =========================================================================
+        function renderShareSection() {
+            const story = state.currentStory;
+            const container = document.getElementById('character-choices');
+            container.innerHTML = '';
+
+            state.selectedCharacter = story.characters[0].name;
+
+            story.characters.forEach((char, idx) => {
+                const btn = document.createElement('button');
+                btn.className = idx === 0
+                    ? 'char-btn p-3 rounded-2xl border-2 border-sky-500 bg-sky-50 flex flex-col items-center gap-1 font-extrabold text-xs'
+                    : 'char-btn p-3 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center gap-1 font-bold text-xs';
+                btn.innerHTML = `<span class="text-3xl">${char.emoji}</span><span>${char.name}</span>`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.char-btn').forEach(b => b.className = 'char-btn p-3 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center gap-1 font-bold text-xs');
+                    btn.className = 'char-btn p-3 rounded-2xl border-2 border-sky-500 bg-sky-50 flex flex-col items-center gap-1 font-extrabold text-xs';
+                    state.selectedCharacter = char.name;
+                    updateSharePreview();
+                };
+                container.appendChild(btn);
+            });
+
+            document.getElementById('share-opinion').oninput = updateSharePreview;
+            updateSharePreview();
+        }
+
+        function updateSharePreview() {
+            const opinion = document.getElementById('share-opinion').value.trim();
+            const text = `🏝️ მე „წიგნების კუნძულზე“ წავიკითხე მოთხრობა „${state.currentStory.title}“! ჩემი საყვარელი გმირია ${state.selectedCharacter}. ${opinion ? 'ჩემი აზრით: ' + opinion : ''} ⭐`;
+            document.getElementById('preview-text').innerText = text;
+        }
+
+        function copyShareMessage() {
+            const text = document.getElementById('preview-text').innerText;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            addStars(1, 'ტექსტი დაკოპირდა! ახლა გაუგზავნე მეგობარს!');
+        }
+
+        // =========================================================================
+        // 9. ჯილდოების მოდალი
+        // =========================================================================
+        function openRewardsModal() {
+            playSound('click');
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = '';
+
+            badgesData.forEach(badge => {
+                const unlocked = state.stars >= badge.reqStars;
+                const div = document.createElement('div');
+                div.className = unlocked
+                    ? 'p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-yellow-100 border-2 border-amber-400 text-center space-y-1'
+                    : 'p-4 rounded-2xl bg-slate-100 border-2 border-slate-200 text-center space-y-1 opacity-60 grayscale';
+
+                div.innerHTML = `
+                    <span class="text-4xl block">${unlocked ? badge.emoji : '🔒'}</span>
+                    <h4 class="font-extrabold text-sm text-slate-900">${badge.title}</h4>
+                    <p class="text-xs text-slate-600 font-semibold">${badge.desc}</p>
+                    <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
+                        ${unlocked ? 'მოპოვებულია!' : `${badge.reqStars} ⭐ საჭიროა`}
+                    </span>
+                `;
+                grid.appendChild(div);
+            });
+
+            document.getElementById('rewards-modal').classList.remove('hidden');
+        }
+
+        function closeRewardsModal() {
+            document.getElementById('rewards-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
